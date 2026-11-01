@@ -177,7 +177,7 @@
     "root.settings.ratio-custom-error": "Enter positive values with up to two decimal places. Extremely wide, tall or precise ratios are not supported.",
     "root.settings.ratio-custom-apply": "Apply ratio",
     "root.themes.exif-scale": "EXIF footer size",
-    "root.themes.exif-scale-help": "Default: 100%. Footer height, text, logos and spacing stay consistent across aspect ratios at the same output width. Uses the existing 3:4 size as reference; final-ratio crops recalculate automatically.",
+    "root.themes.exif-scale-help": "Default: 100%. Footer height, text, logos and spacing scale with the complete image height so EXIF stays proportional in landscape photos too. Uses the existing 3:4 size as reference; final-ratio crops recalculate automatically.",
     "photo.grid-density": "Grid density",
     "photo.grid-none": "None"
 }

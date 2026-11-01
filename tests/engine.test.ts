@@ -223,7 +223,7 @@ test('cancelled render stops before allocating a full-resolution canvas', async 
     await assert.rejects(() => renderPhoto(fixture(), defaultPreferences(), controller.signal))
 })
 
-test('EXIF text, logos and footer height share a width-based scale across output ratios', async () => {
+test('EXIF text, logos and footer height share a height-based scale across output ratios', async () => {
     const { themeContext, measureSandbox } = await import('../src/engine/render/layout')
     const photo = fixture(601, 803)
     const original = pixels(photo.image)
@@ -242,17 +242,17 @@ test('EXIF text, logos and footer height share a width-based scale across output
                 const canvas = await renderPhoto(photo, preferences)
                 const [rw, rh] = ratio.split(':').map(Number)
                 assert.equal(canvas.width * rh, canvas.height * rw, `${theme.name}/${ratio}/${percent}`)
-                // At 1080px wide, a 70-unit label must have the same physical size in every ratio.
+                // At the same output height, labels occupy the same proportion in every ratio.
                 const pixelsPerDesignUnit = themeContext(canvas).context.getTransform().a
                 assert.ok(
                     Math.abs(
-                        ((70 * pixelsPerDesignUnit) / canvas.width) * 1080 - ((70 * (percent / 100)) / 3072) * 1080,
+                        ((70 * pixelsPerDesignUnit) / canvas.height) * 1080 - ((70 * (percent / 100)) / 4096) * 1080,
                     ) < 0.0001,
                     `${theme.name}/${ratio}/${percent}: normalized EXIF glyph size`,
                 )
                 const rect = cropPixels(601, 803, photo.edit)
                 const baselineFooter = finalFooterHeight(theme.name, input, '3:4')
-                assert.ok(Math.abs(canvas.height - rect.height - (baselineFooter / 3072) * canvas.width) <= 0.5000001)
+                assert.ok(Math.abs(canvas.height - rect.height - (baselineFooter / 4096) * canvas.height) <= 0.5000001)
                 canvas.width = canvas.height = 1
             }
         }
@@ -272,7 +272,7 @@ test('EXIF text, logos and footer height share a width-based scale across output
             notCroppedMode: false,
         })
         assert.ok(
-            Math.abs(((layout.height - layout.clip.height) / layout.width) * 1080 - ((300 * 0.75) / 3072) * 1080) <
+            Math.abs(((layout.height - layout.clip.height) / layout.height) * 1080 - ((300 * 0.75) / 4096) * 1080) <
                 0.05,
         )
     }
@@ -299,8 +299,8 @@ test('whole-frame ratio padding preserves EXIF size in outer-frame coordinates',
             const scale = originalResolution ? 1 : Math.min(outer.width / layout.width, outer.height / layout.height)
             assert.ok(
                 Math.abs(
-                    ((70 * layout.footerScale * layout.frameScale * scale) / outer.width) * 1080 -
-                        ((70 * 0.75) / 3072) * 1080,
+                    ((70 * layout.footerScale * layout.frameScale * scale) / outer.height) * 1080 -
+                        ((70 * 0.75) / 4096) * 1080,
                 ) < 0.05,
                 `${ratio}, native=${originalResolution}`,
             )

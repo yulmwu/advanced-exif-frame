@@ -1,4 +1,4 @@
-import { designWidthForRatio, FOOTER_REFERENCE_WIDTH, footerScaleForWidth } from './footer-size'
+import { designHeightForRatio, FOOTER_REFERENCE_HEIGHT, footerScaleForHeight } from './footer-size'
 import { photoAppearance } from './background'
 import { drawFrameBackground, fitRatioSize } from './outer-ratio'
 import Photo from '../../domain/photo'
@@ -42,23 +42,22 @@ export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
     let footerFactor = options.footerScale ?? 1
     if (options.footerScale !== undefined) {
         const ratio = photo.edit.finalRatio ?? (options.targetRatio === 'free' ? undefined : options.targetRatio)
-        // Free-ratio portrait height depends on its footer. Solve W = imageRatio *
-        // (MAX_SIZE - top - bottom * scale * W / referenceWidth) + left + right.
-        const designWidth = ratio
-            ? designWidthForRatio(ratio)
+        // Portrait free-ratio frames reach MAX_SIZE in height. Landscape frames
+        // reach MAX_SIZE in width; solve H = photoHeight + top + bottom * scale * H / referenceHeight.
+        const footerFraction = (options.padding.bottom * footerFactor) / FOOTER_REFERENCE_HEIGHT
+        if (footerFraction >= 1) throw new Error('Footer leaves no room for the photo')
+        const designHeight = ratio
+            ? designHeightForRatio(ratio)
             : Math.min(
                   MAX_SIZE,
-                  ((image.width / image.height) * (MAX_SIZE - options.padding.top) +
-                      options.padding.left +
-                      options.padding.right) /
-                      (1 +
-                          ((image.width / image.height) * options.padding.bottom * footerFactor) /
-                              FOOTER_REFERENCE_WIDTH),
+                  ((MAX_SIZE - options.padding.left - options.padding.right) * (image.height / image.width) +
+                      options.padding.top) /
+                      (1 - footerFraction),
               )
-        footerFactor = footerScaleForWidth(footerFactor, designWidth)
+        footerFactor = footerScaleForHeight(footerFactor, designHeight)
     }
-    // Whole-frame contain mode can add side gaps. Resolve the scale in the outer
-    // frame's coordinate space so changing its ratio does not shrink the EXIF strip.
+    // Whole-frame contain mode can add surrounding gaps. Resolve the scale in the outer
+    // frame's coordinate space so changing its ratio keeps the EXIF height proportional to the complete output.
     if (options.footerScale !== undefined && options.frameRatio && options.frameRatio !== 'free') {
         for (let step = 0; step < 32; step++) {
             const layout = measureAtFooterScale(photo, options, footerFactor)
@@ -66,7 +65,7 @@ export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
             const fit = options.originalResolution
                 ? 1
                 : Math.min(outer.width / layout.width, outer.height / layout.height)
-            const next = footerScaleForWidth(options.footerScale, outer.width / (fit * layout.frameScale))
+            const next = footerScaleForHeight(options.footerScale, outer.height / (fit * layout.frameScale))
             if (Math.abs(next - footerFactor) < 1e-8) break
             footerFactor = next
         }

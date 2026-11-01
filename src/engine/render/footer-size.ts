@@ -13,17 +13,17 @@ export function footerScale(input: ThemeOptionInput): number {
     return Number.isFinite(value) ? Math.max(75, Math.min(125, value)) / 100 : 1
 }
 
-/** Preserve the existing 3:4 look; all other ratios use the same footer size per output width. */
-export const FOOTER_REFERENCE_WIDTH = 3072
-export function footerScaleForWidth(scale: number, width: number): number {
-    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(width) || width <= 0)
+/** Preserve the existing 3:4 look; all other ratios use the same footer proportion per output height. */
+export const FOOTER_REFERENCE_HEIGHT = 4096
+export function footerScaleForHeight(scale: number, height: number): number {
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(height) || height <= 0)
         throw new Error('Invalid EXIF scale')
-    return (scale * width) / FOOTER_REFERENCE_WIDTH
+    return (scale * height) / FOOTER_REFERENCE_HEIGHT
 }
 
-export function designWidthForRatio(ratio: string): number {
+export function designHeightForRatio(ratio: string): number {
     const normalized = normalizeAspectRatio(ratio)
     if (!normalized) throw new Error('Invalid output ratio')
     const [width, height] = normalized.split(':').map(Number)
-    return Math.floor(4096 / Math.max(width, height)) * width
+    return Math.floor(4096 / Math.max(width, height)) * height
 }

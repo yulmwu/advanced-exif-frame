@@ -178,7 +178,7 @@
     "root.settings.ratio-custom-error": "양수를 소수 둘째 자리까지 입력해주세요. 너무 극단적이거나 정밀한 비율은 사용할 수 없습니다.",
     "root.settings.ratio-custom-apply": "비율 적용",
     "root.themes.exif-scale": "EXIF 정보 영역 크기",
-    "root.themes.exif-scale-help": "기본값 100%. 같은 가로 폭에서 사진 비율과 관계없이 하단 영역·글자·로고·간격의 크기를 일정하게 유지합니다. 3:4의 기존 크기가 기준이며, 최종 비율 크롭도 자동으로 다시 계산됩니다.",
+    "root.themes.exif-scale-help": "기본값 100%. 전체 이미지 높이 대비 하단 영역·글자·로고·간격의 비중을 유지하여, 가로 사진에서도 EXIF가 과하게 커지지 않습니다. 3:4의 기존 크기가 기준이며, 최종 비율 크롭도 자동으로 다시 계산됩니다.",
     "photo.grid-density": "격자선 밀도",
     "photo.grid-none": "표시 안 함"
 }
