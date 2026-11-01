@@ -177,5 +177,7 @@
     "root.settings.ratio-custom-error": "请输入最多两位小数的正数。不支持过于极端或精细的比例。",
     "root.settings.ratio-custom-apply": "应用比例",
     "root.themes.exif-scale": "EXIF底部区域大小",
-    "root.themes.exif-scale-help": "默认100%。同步调整底部高度、文字、标志与间距。保持照片顶部和两侧留白，并自动重新计算最终比例裁剪。"
+    "root.themes.exif-scale-help": "默认100%。在相同输出宽度下，不同比例的底部区域、文字、标志和间距保持一致。以原有3:4大小为基准，并自动重新计算最终比例裁剪。",
+    "photo.grid-density": "网格密度",
+    "photo.grid-none": "不显示"
 }

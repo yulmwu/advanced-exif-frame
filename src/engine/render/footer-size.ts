@@ -1,3 +1,4 @@
+import { normalizeAspectRatio } from '../geometry/aspect'
 import type { ThemeOption, ThemeOptionInput } from '../../domain/theme'
 export const EXIF_SCALE_OPTION: ThemeOption = {
     id: 'EXIF_SCALE',
@@ -10,4 +11,19 @@ export const EXIF_SCALE_OPTION: ThemeOption = {
 export function footerScale(input: ThemeOptionInput): number {
     const value = Number(input.get('EXIF_SCALE') ?? 100)
     return Number.isFinite(value) ? Math.max(75, Math.min(125, value)) / 100 : 1
+}
+
+/** Preserve the existing 3:4 look; all other ratios use the same footer size per output width. */
+export const FOOTER_REFERENCE_WIDTH = 3072
+export function footerScaleForWidth(scale: number, width: number): number {
+    if (!Number.isFinite(scale) || scale <= 0 || !Number.isFinite(width) || width <= 0)
+        throw new Error('Invalid EXIF scale')
+    return (scale * width) / FOOTER_REFERENCE_WIDTH
+}
+
+export function designWidthForRatio(ratio: string): number {
+    const normalized = normalizeAspectRatio(ratio)
+    if (!normalized) throw new Error('Invalid output ratio')
+    const [width, height] = normalized.split(':').map(Number)
+    return Math.floor(4096 / Math.max(width, height)) * width
 }

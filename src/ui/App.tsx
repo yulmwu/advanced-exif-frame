@@ -55,6 +55,8 @@ export function App() {
         edit,
         effective,
         setDraft,
+        gridDensity,
+        setGridDensity,
         zoom,
         setZoom,
         original,
@@ -222,6 +224,7 @@ export function App() {
                                     />
                                 ) : editing ? (
                                     <CropStage
+                                        gridDensity={gridDensity}
                                         photo={photo}
                                         edit={edit}
                                         ratio={lockedCropRatio(
@@ -309,7 +312,14 @@ export function App() {
                                 <p>{t('workspace.emptyHelp')}</p>
                             </div>
                         ) : s.tool === 'edit' ? (
-                            <EditPanel photo={photo} edit={edit} error={effective.error} onChange={setDraft} />
+                            <EditPanel
+                                photo={photo}
+                                edit={edit}
+                                error={effective.error}
+                                onChange={setDraft}
+                                gridDensity={gridDensity}
+                                onGridDensityChange={setGridDensity}
+                            />
                         ) : s.tool === 'background' ? (
                             <BackgroundPanel />
                         ) : (

@@ -1,3 +1,4 @@
+import { CROP_GRID_DENSITIES, type CropGridDensity } from '../editor/crop-grid'
 import { useTranslation } from 'react-i18next'
 import { FiRotateCcw, FiRotateCw, FiAlignCenter, FiAlignJustify, FiCheck } from 'react-icons/fi'
 import type { PhotoRecord } from '../../domain/photo'
@@ -40,11 +41,15 @@ export function EditPanel({
     edit,
     onChange,
     error,
+    gridDensity,
+    onGridDensityChange,
 }: {
     photo: PhotoRecord
     edit: PhotoEdit
     onChange: (edit: PhotoEdit) => void
     error?: string
+    gridDensity: CropGridDensity
+    onGridDensityChange: (density: CropGridDensity) => void
 }) {
     const { t } = useTranslation(),
         s = useWorkspace(),
@@ -65,6 +70,19 @@ export function EditPanel({
         <>
             <Section title={t('photo.crop')}>
                 <p className="field-hint">{t('workspace.cropNote')}</p>
+                <Field label={t('photo.grid-density')}>
+                    <select
+                        aria-label={t('photo.grid-density')}
+                        value={gridDensity}
+                        onChange={(event) => onGridDensityChange(Number(event.target.value) as CropGridDensity)}
+                    >
+                        {CROP_GRID_DENSITIES.map((density) => (
+                            <option key={density} value={density}>
+                                {density ? `${density} × ${density}` : t('photo.grid-none')}
+                            </option>
+                        ))}
+                    </select>
+                </Field>
                 <Toggle
                     label={t('photo.fit-final-ratio')}
                     checked={!!edit.finalRatio}
@@ -82,6 +100,7 @@ export function EditPanel({
                     <>
                         <Field label={t('photo.final-ratio')}>
                             <select
+                                aria-label={t('photo.final-ratio')}
                                 value={edit.finalRatio}
                                 onChange={(e) =>
                                     onChange({
@@ -103,6 +122,7 @@ export function EditPanel({
                     <>
                         <Field label={t('photo.crop-ratio')}>
                             <select
+                                aria-label={t('photo.crop-ratio')}
                                 value={edit.preset}
                                 onChange={(e) => {
                                     const preset = e.target.value,

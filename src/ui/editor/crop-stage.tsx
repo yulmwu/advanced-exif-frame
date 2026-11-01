@@ -1,3 +1,4 @@
+import { CropGrid, type CropGridDensity } from './crop-grid'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { PhotoRecord } from '../../domain/photo'
 import type { CropRect, PhotoEdit } from '../../engine/geometry/crop'
@@ -17,11 +18,13 @@ export function CropStage({
     photo,
     edit,
     ratio,
+    gridDensity,
     onChange,
 }: {
     photo: PhotoRecord
     edit: PhotoEdit
     ratio: number | null
+    gridDensity: CropGridDensity
     onChange: (rect: CropRect) => void
 }) {
     const canvas = useRef<HTMLCanvasElement>(null),
@@ -177,7 +180,7 @@ export function CropStage({
                     )
                 }}
             >
-                <div className="crop-thirds" aria-hidden="true" />
+                <CropGrid divisions={gridDensity} />
                 {['nw', 'ne', 'sw', 'se'].map((handle) => (
                     <span key={handle} data-handle={handle} className={`crop-handle handle-${handle}`} />
                 ))}

@@ -105,7 +105,7 @@ test('all final presets stay exact and footer changes adapt every footer theme',
             }
             photo.edit = { ...originalEdit(), finalRatio: '3:4' }
             const input = themeInput(p),
-                bottom = finalFooterHeight(theme.name, input),
+                bottom = finalFooterHeight(theme.name, input, '3:4'),
                 edit = fitFinalRatio(photo.edit, 601, 803, bottom),
                 rect = cropPixels(601, 803, edit),
                 canvas = await renderPhoto(photo, p)
@@ -221,4 +221,88 @@ test('cancelled render stops before allocating a full-resolution canvas', async 
     const controller = new AbortController()
     controller.abort()
     await assert.rejects(() => renderPhoto(fixture(), defaultPreferences(), controller.signal))
+})
+
+test('EXIF text, logos and footer height share a width-based scale across output ratios', async () => {
+    const { themeContext, measureSandbox } = await import('../src/engine/render/layout')
+    const photo = fixture(601, 803)
+    const original = pixels(photo.image)
+    for (const theme of themes.filter((theme) => hasFinalFooter(theme.name))) {
+        for (const percent of [75, 100, 125]) {
+            for (const ratio of FINAL_RATIOS) {
+                const preferences = {
+                    ...defaultPreferences(),
+                    selectedThemeName: theme.name,
+                    losslessExport: true,
+                    themeOptions: { [theme.name]: { EXIF_SCALE: percent } },
+                }
+                const input = themeInput(preferences)
+                const footer = finalFooterHeight(theme.name, input, ratio)
+                photo.edit = fitFinalRatio({ ...originalEdit(), finalRatio: ratio }, 601, 803, footer)
+                const canvas = await renderPhoto(photo, preferences)
+                const [rw, rh] = ratio.split(':').map(Number)
+                assert.equal(canvas.width * rh, canvas.height * rw, `${theme.name}/${ratio}/${percent}`)
+                // At 1080px wide, a 70-unit label must have the same physical size in every ratio.
+                const pixelsPerDesignUnit = themeContext(canvas).context.getTransform().a
+                assert.ok(
+                    Math.abs(
+                        ((70 * pixelsPerDesignUnit) / canvas.width) * 1080 - ((70 * (percent / 100)) / 3072) * 1080,
+                    ) < 0.0001,
+                    `${theme.name}/${ratio}/${percent}: normalized EXIF glyph size`,
+                )
+                const rect = cropPixels(601, 803, photo.edit)
+                const baselineFooter = finalFooterHeight(theme.name, input, '3:4')
+                assert.ok(Math.abs(canvas.height - rect.height - (baselineFooter / 3072) * canvas.width) <= 0.5000001)
+                canvas.width = canvas.height = 1
+            }
+        }
+    }
+    // Free-ratio photos also maintain the footer proportion, with only canvas integer rounding error.
+    for (const [width, height] of [
+        [600, 800],
+        [900, 600],
+    ]) {
+        const record = fixture(width, height),
+            view = new PhotoView(record, defaultPreferences())
+        const layout = measureSandbox(view, {
+            footerScale: 0.75,
+            backgroundColor: '#fff',
+            padding: { top: 0, bottom: 300, left: 0, right: 0 },
+            targetRatio: 'free',
+            notCroppedMode: false,
+        })
+        assert.ok(
+            Math.abs(((layout.height - layout.clip.height) / layout.width) * 1080 - ((300 * 0.75) / 3072) * 1080) <
+                0.05,
+        )
+    }
+    assert.deepEqual(pixels(photo.image), original)
+})
+
+test('whole-frame ratio padding preserves EXIF size in outer-frame coordinates', async () => {
+    const { measureSandbox } = await import('../src/engine/render/layout')
+    const { fitRatioSize } = await import('../src/engine/render/outer-ratio')
+    const photo = fixture(601, 803),
+        view = new PhotoView(photo, defaultPreferences())
+    for (const originalResolution of [false, true])
+        for (const ratio of FINAL_RATIOS) {
+            const layout = measureSandbox(view, {
+                footerScale: 0.75,
+                backgroundColor: '#fff',
+                padding: { top: 0, bottom: 300, left: 0, right: 0 },
+                targetRatio: 'free',
+                frameRatio: ratio,
+                notCroppedMode: true,
+                originalResolution,
+            })
+            const outer = fitRatioSize(layout.width, layout.height, ratio, originalResolution)
+            const scale = originalResolution ? 1 : Math.min(outer.width / layout.width, outer.height / layout.height)
+            assert.ok(
+                Math.abs(
+                    ((70 * layout.footerScale * layout.frameScale * scale) / outer.width) * 1080 -
+                        ((70 * 0.75) / 3072) * 1080,
+                ) < 0.05,
+                `${ratio}, native=${originalResolution}`,
+            )
+        }
 })

@@ -28,7 +28,7 @@ export default function autoTopPadding(photo: Photo, options: SandboxOptions, fr
     // Keep at least half of the original photo area rather than collapsing the photo.
     const availableHeight =
         options.targetRatio === 'free' ? MAX_SIZE : initial.layout.height / initial.layout.frameScale
-    const maxTop = Math.max(0, (availableHeight - options.padding.bottom * (options.footerScale ?? 1) - 1) / 2)
+    const maxTop = Math.max(0, (availableHeight - options.padding.bottom * initial.layout.footerScale - 1) / 2)
     const halfSideGap = Math.min(maxTop, Math.max(0, (options.padding.left + options.padding.right) / 4))
     if (Math.abs(measure(halfSideGap).difference) <= 1) return halfSideGap
     if (measure(maxTop).difference <= 0) return maxTop

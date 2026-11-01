@@ -41,7 +41,7 @@ if (root) {
         )
         return exports
     }
-    test('all 16 frame painters match the reference output pixel-for-pixel across native backgrounds, crops and EXIF sizing', async () => {
+    test('all 16 frame painters retain reference pixels at the unchanged 3:4 EXIF reference size', async () => {
         const oldThemes = reference(path.join(root, 'src/themes/index.ts')).default,
             oldCompose = reference(path.join(root, 'src/core/drawing/render.ts')).default,
             LegacyPhoto = reference(path.join(root, 'src/core/photo.ts')).default
@@ -52,6 +52,7 @@ if (root) {
                         ...defaultPreferences(),
                         selectedThemeName: theme.name,
                         losslessExport: true,
+                        ratio: '3:4',
                     }
                 if (mode === 'edited') {
                     record.edit = setRotation(originalEdit(), 17.3, 121, 163)

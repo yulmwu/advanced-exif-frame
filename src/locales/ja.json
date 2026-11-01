@@ -177,5 +177,7 @@
     "root.settings.ratio-custom-error": "小数第2位までの正の値を入力してください。極端または精密すぎる比率は使用できません。",
     "root.settings.ratio-custom-apply": "比率を適用",
     "root.themes.exif-scale": "EXIF下部領域のサイズ",
-    "root.themes.exif-scale-help": "標準は100%。下部領域の高さ、文字、ロゴ、間隔を一緒に調整します。写真の左右・上部余白は維持し、最終比率のクロップは自動再計算します。"
+    "root.themes.exif-scale-help": "標準は100%。出力の横幅が同じなら、比率によらず下部領域・文字・ロゴ・間隔を同じ大きさに保ちます。従来の3:4の大きさを基準に、最終比率のクロップも再計算します。",
+    "photo.grid-density": "グリッドの密度",
+    "photo.grid-none": "非表示"
 }

@@ -1224,9 +1224,18 @@ summary::-webkit-details-marker {
     touch-action: none;
     cursor: move;
 }
-.crop-thirds {
+.crop-grid {
     position: absolute;
     inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: hidden;
+}
+.crop-grid line {
+    stroke: #ffffff80;
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
 }
 .crop-handle {
     position: absolute;
@@ -1529,20 +1538,6 @@ input::placeholder {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-.crop-thirds::before {
-    content: '';
-    position: absolute;
-    inset: 0 33.333%;
-    border-left: 1px solid #ffffff66;
-    border-right: 1px solid #ffffff66;
-}
-.crop-thirds::after {
-    content: '';
-    position: absolute;
-    inset: 33.333% 0;
-    border-top: 1px solid #ffffff66;
-    border-bottom: 1px solid #ffffff66;
 }
 /* 1440px = 8px inset + 1px edge + 1054px preview + 368px inspector + 1px edge + 8px inset. */
 @media (min-width: 1001px) {

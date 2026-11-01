@@ -48,7 +48,7 @@ test('real photo import, crop geometry, preview modal and paired ZIP export work
     const box = await page.locator('.crop-stage').boundingBox()
     expect(box).not.toBeNull()
     expect(Math.abs(box!.width / box!.height - 120 / 160)).toBeLessThan(0.01)
-    await page.locator('.inspector select').first().selectOption('1:1')
+    await page.getByLabel('자르기 비율', { exact: true }).selectOption('1:1')
     await page.getByRole('button', { name: '적용', exact: true }).last().click()
     await page.getByRole('button', { name: '내보내기', exact: true }).first().click()
     await page.locator('.format-options').getByRole('button', { name: /^PNG/ }).first().click()
@@ -151,7 +151,7 @@ test('crop keyboard and Shift movement stay on the selected photo; final ratio f
     await expect(page.locator('.film-item')).toHaveCount(2)
     await expect(page.locator('.job-toast')).toHaveCount(0)
     await page.getByRole('button', { name: '사진 편집', exact: true }).click()
-    await page.locator('.inspector select').first().selectOption('1:1')
+    await page.getByLabel('자르기 비율', { exact: true }).selectOption('1:1')
     await page.getByRole('slider', { name: '범위 크기' }).fill('50')
     const selection = page.locator('.crop-selection')
     const before = await selection.evaluate((e) => ({
@@ -186,4 +186,26 @@ test('crop keyboard and Shift movement stay on the selected photo; final ratio f
         .locator('.canvas-content canvas')
         .evaluate((e) => Number(e.dataset.width) / Number(e.dataset.height))
     expect(ratio).toBeCloseTo(3 / 4, 3)
+})
+
+test('crop grid density changes only display guides and retains the crop when switching photos', async ({ page }) => {
+    const { createCanvas } = await import('@napi-rs/canvas')
+    const buffer = createCanvas(600, 800).toBuffer('image/png')
+    await page.goto('/')
+    await page.locator('input[type=file][multiple]').setInputFiles([
+        { name: 'grid-one.png', mimeType: 'image/png', buffer },
+        { name: 'grid-two.png', mimeType: 'image/png', buffer },
+    ])
+    await expect(page.locator('.film-item')).toHaveCount(2)
+    await expect(page.locator('.job-toast')).toHaveCount(0)
+    await page.getByRole('button', { name: '사진 편집', exact: true }).click()
+    const cropBefore = await page.locator('.crop-selection').getAttribute('style')
+    await expect(page.locator('.crop-grid line')).toHaveCount(4)
+    await page.getByLabel('격자선 밀도', { exact: true }).selectOption('12')
+    await expect(page.locator('.crop-grid line')).toHaveCount(22)
+    expect(await page.locator('.crop-selection').getAttribute('style')).toBe(cropBefore)
+    await page.locator('.film-item').nth(1).click()
+    await expect(page.locator('.crop-grid')).toHaveAttribute('data-divisions', '12')
+    await page.getByLabel('격자선 밀도', { exact: true }).selectOption('0')
+    await expect(page.locator('.crop-grid')).toHaveCount(0)
 })

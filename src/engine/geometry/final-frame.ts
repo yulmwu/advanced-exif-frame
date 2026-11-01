@@ -1,7 +1,7 @@
 import { constrainCrop, cropPixels, resizeCrop, rotatedSize, type PhotoEdit } from './crop'
 import type { ThemeOptionInput } from '../../domain/theme'
 import { normalizeAspectRatio } from './aspect'
-import { footerScale } from '../render/footer-size'
+import { footerScale, footerScaleForWidth, designWidthForRatio } from '../render/footer-size'
 export const FINAL_RATIOS = ['3:4', '4:5', '1:1', '2:3', '3:2', '4:3', '5:4', '9:16', '16:9']
 const FOOTER_THEMES = [
     'Simple',
@@ -44,12 +44,12 @@ export function finalThemeInput(theme: string, input: ThemeOptionInput): ThemeOp
     result.set('PADDING_BOTTOM', Math.max(bottom, minimum - added))
     return result
 }
-export function finalFooterHeight(theme: string, input: ThemeOptionInput): number {
+export function finalFooterHeight(theme: string, input: ThemeOptionInput, ratio: string): number {
     if (!hasFinalFooter(theme)) return 0
     const options = finalThemeInput(theme, input)
     return (
         (Number(options.get('PADDING_BOTTOM')) + (theme === 'Strap' ? 300 : theme === 'Shot on one line' ? 200 : 0)) *
-        footerScale(options)
+        footerScaleForWidth(footerScale(options), designWidthForRatio(ratio))
     )
 }
 export function finalRatioGeometry(ratio: string, bottom: number) {

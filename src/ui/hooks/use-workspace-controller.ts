@@ -1,3 +1,4 @@
+import type { CropGridDensity } from '../editor/crop-grid'
 import saveAs from 'file-saver'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,6 +21,7 @@ export function useWorkspaceController() {
     const photo = s.photos.find((p) => p.id === s.selectedId),
         [draft, setDraft] = useState<PhotoEdit>(originalEdit),
         [zoom, setZoom] = useState(1),
+        [gridDensity, setGridDensity] = useState<CropGridDensity>(3),
         [original, setOriginal] = useState(false),
         [dragging, setDragging] = useState(false),
         dragDepth = useRef(0)
@@ -57,7 +59,7 @@ export function useWorkspaceController() {
                     draft,
                     photo.image.naturalWidth || photo.image.width,
                     photo.image.naturalHeight || photo.image.height,
-                    finalFooterHeight(s.preferences.selectedThemeName, themeInput(s.preferences)),
+                    finalFooterHeight(s.preferences.selectedThemeName, themeInput(s.preferences), draft.finalRatio),
                 ),
                 error: undefined,
             }
@@ -195,6 +197,8 @@ export function useWorkspaceController() {
         edit,
         effective,
         setDraft,
+        gridDensity,
+        setGridDensity,
         zoom,
         setZoom,
         original,

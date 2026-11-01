@@ -24,7 +24,7 @@ const render = async (
             photo.edit,
             photo.image.naturalWidth || photo.image.width,
             photo.image.naturalHeight || photo.image.height,
-            finalFooterHeight(store.selectedThemeName, option),
+            finalFooterHeight(store.selectedThemeName, option, photo.edit.finalRatio),
         )
         photo = Object.create(Object.getPrototypeOf(photo), Object.getOwnPropertyDescriptors(photo))
         photo.edit = edit

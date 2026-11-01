@@ -1,5 +1,6 @@
+import { designWidthForRatio, FOOTER_REFERENCE_WIDTH, footerScaleForWidth } from './footer-size'
 import { photoAppearance } from './background'
-import { drawFrameBackground } from './outer-ratio'
+import { drawFrameBackground, fitRatioSize } from './outer-ratio'
 import Photo from '../../domain/photo'
 import { drawPhoto, photoSize } from './raster'
 import { finalRatioGeometry } from '../geometry/final-frame'
@@ -37,7 +38,43 @@ export interface SandboxOptions {
     preserveAlpha?: boolean
 }
 export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
-    const footerFactor = options.footerScale ?? 1
+    const image = photoSize(photo)
+    let footerFactor = options.footerScale ?? 1
+    if (options.footerScale !== undefined) {
+        const ratio = photo.edit.finalRatio ?? (options.targetRatio === 'free' ? undefined : options.targetRatio)
+        // Free-ratio portrait height depends on its footer. Solve W = imageRatio *
+        // (MAX_SIZE - top - bottom * scale * W / referenceWidth) + left + right.
+        const designWidth = ratio
+            ? designWidthForRatio(ratio)
+            : Math.min(
+                  MAX_SIZE,
+                  ((image.width / image.height) * (MAX_SIZE - options.padding.top) +
+                      options.padding.left +
+                      options.padding.right) /
+                      (1 +
+                          ((image.width / image.height) * options.padding.bottom * footerFactor) /
+                              FOOTER_REFERENCE_WIDTH),
+              )
+        footerFactor = footerScaleForWidth(footerFactor, designWidth)
+    }
+    // Whole-frame contain mode can add side gaps. Resolve the scale in the outer
+    // frame's coordinate space so changing its ratio does not shrink the EXIF strip.
+    if (options.footerScale !== undefined && options.frameRatio && options.frameRatio !== 'free') {
+        for (let step = 0; step < 32; step++) {
+            const layout = measureAtFooterScale(photo, options, footerFactor)
+            const outer = fitRatioSize(layout.width, layout.height, options.frameRatio, options.originalResolution)
+            const fit = options.originalResolution
+                ? 1
+                : Math.min(outer.width / layout.width, outer.height / layout.height)
+            const next = footerScaleForWidth(options.footerScale, outer.width / (fit * layout.frameScale))
+            if (Math.abs(next - footerFactor) < 1e-8) break
+            footerFactor = next
+        }
+    }
+    return measureAtFooterScale(photo, options, footerFactor)
+}
+const measureAtFooterScale = (photo: Photo, options: SandboxOptions, footerFactor: number) => {
+    const image = photoSize(photo)
     if (!Number.isFinite(footerFactor) || footerFactor <= 0) throw new Error('Invalid EXIF scale')
     options = {
         ...options,
@@ -46,7 +83,6 @@ export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
             bottom: options.padding.bottom * footerFactor,
         },
     }
-    const image = photoSize(photo)
     if (photo.edit.finalRatio) {
         const geometry = finalRatioGeometry(photo.edit.finalRatio, options.padding.bottom)
         const width = options.originalResolution ? image.width : geometry.width
@@ -58,6 +94,7 @@ export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
             width,
             height,
             frameScale: width / geometry.width,
+            footerScale: footerFactor,
             clip: { x: 0, y: 0, width, height: photoHeight },
             photo: { x: 0, y: 0, width, height: photoHeight },
         }
@@ -119,6 +156,7 @@ export const measureSandbox = (photo: Photo, options: SandboxOptions) => {
         width: canvas.width,
         height: canvas.height,
         frameScale,
+        footerScale: footerFactor,
         clip: { x: left, y: top, width, height },
         photo: {
             x: options.originalResolution ? Math.floor(x) : x,
@@ -135,7 +173,7 @@ const sandbox = (photo: Photo, options: SandboxOptions): HTMLCanvasElement => {
     canvas.height = layout.height
     backgroundColors.set(canvas, photoAppearance(photo).color)
     setFrameScale(canvas, layout.frameScale)
-    footerScales.set(canvas, options.footerScale ?? 1)
+    footerScales.set(canvas, layout.footerScale)
     const context = canvas.getContext('2d')!
     drawFrameBackground(context, photo, canvas.width, canvas.height, options.frameRatio, options.originalResolution)
     context.save()
