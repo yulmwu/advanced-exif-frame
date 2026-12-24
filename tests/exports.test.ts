@@ -102,3 +102,63 @@ test('native PNG bypasses resize and preserves every source pixel; JPEG 100 keep
         }
     }
 })
+
+test('free-ratio exports cover every edge after integer sizing and optional resizing', async () => {
+    const wasm = (await simd()) ? 'webp_enc_simd.wasm' : 'webp_enc.wasm'
+    await initWebp(await WebAssembly.compile(readFileSync(`node_modules/@jsquash/webp/codec/enc/${wasm}`)))
+    const photo = fixture(3, 2)
+    for (const [width, height] of [
+        [7008, 4672], // The affected photo's original dimensions.
+        [4672, 7008], // The same rounding error can expose top/bottom edges.
+        [601, 401],
+    ]) {
+        const source = createCanvas(width, height)
+        const context = source.getContext('2d')!
+        context.fillStyle = '#123456'
+        context.fillRect(0, 0, width, height)
+        photo.image = source as unknown as HTMLImageElement
+        for (const notCroppedMode of [false, true]) {
+            const settings = {
+                ...defaultPreferences(),
+                selectedThemeName: 'No frame',
+                ratio: 'free',
+                maintainExif: false,
+                notCroppedMode,
+            }
+            const preview = await renderPhoto(photo, settings)
+            const assertEdges = (canvas: typeof preview, tolerance = 0) => {
+                const ctx = canvas.getContext('2d')!
+                const edges = [
+                    ctx.getImageData(0, 0, canvas.width, 1),
+                    ctx.getImageData(0, canvas.height - 1, canvas.width, 1),
+                    ctx.getImageData(0, 0, 1, canvas.height),
+                    ctx.getImageData(canvas.width - 1, 0, 1, canvas.height),
+                ]
+                for (const { data } of edges)
+                    for (let i = 0; i < data.length; i += 4)
+                        for (const [offset, value] of [18, 52, 86, 255].entries())
+                            assert.ok(
+                                Math.abs(data[i + offset] - value) <= tolerance,
+                                `${width}×${height}, contain=${notCroppedMode}: edge pixel ${Array.from(data.slice(i, i + 4))}`,
+                            )
+            }
+            assertEdges(preview)
+            // Check the codecs and subsequent resize too, rather than only layout coordinates.
+            for (const exportToJpeg of [true, false]) {
+                const output = await exportOne(photo, {
+                    ...settings,
+                    exportToJpeg,
+                    fixImageWidth: true,
+                    imageWidth: 4095,
+                })
+                const decoded = await loadImage(Buffer.from(output.data.split(',')[1], 'base64'))
+                const canvas = createCanvas(decoded.width, decoded.height)
+                canvas.getContext('2d').drawImage(decoded, 0, 0)
+                assertEdges(canvas as unknown as typeof preview, 4)
+                canvas.width = canvas.height = 1
+            }
+            preview.width = preview.height = 1
+        }
+        source.width = source.height = 1
+    }
+})

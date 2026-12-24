@@ -147,8 +147,13 @@ const measureAtFooterScale = (photo: Photo, options: SandboxOptions, footerFacto
         : targetRatio === 'free' || notCroppedMode
           ? Math.min(width / image.width, height / image.height)
           : Math.max(width / image.width, height / image.height)
-    const imageWidth = image.width * scale
-    const imageHeight = image.height * scale
+    // A free-ratio canvas already follows the photo's aspect ratio. Its integer
+    // dimensions are the destination, not a second contain box: fitting again
+    // after rounding can leave subpixel side gaps and expose the background.
+    // Native exports retain their exact source size and integer placement.
+    const fillFreeRatio = targetRatio === 'free' && !options.originalResolution
+    const imageWidth = fillFreeRatio ? width : image.width * scale
+    const imageHeight = fillFreeRatio ? height : image.height * scale
     const x = left + (width - imageWidth) / 2
     const y = top + (height - imageHeight) / 2
     return {
